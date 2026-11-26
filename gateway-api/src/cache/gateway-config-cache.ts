@@ -8,6 +8,7 @@ export interface IGatewayConfig {
 
 export class GatewayConfigCache {
   private configs = new Map<string, IGatewayConfig>();
+  private loadedVersion = 0;
 
   get(apiKeyHash: string): IGatewayConfig | undefined {
     return this.configs.get(apiKeyHash);
@@ -15,6 +16,14 @@ export class GatewayConfigCache {
 
   replace(configs: Map<string, IGatewayConfig>): void {
     this.configs = configs;
+  }
+
+  getLoadedVersion(): number {
+    return this.loadedVersion;
+  }
+
+  setLoadedVersion(version: number): void {
+    this.loadedVersion = version;
   }
 
   size(): number {

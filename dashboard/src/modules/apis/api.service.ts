@@ -7,6 +7,7 @@ import AppError from "@/infrastructure/errors/app-error";
 import { createApiKey, hashApiKey } from "@/lib/crypto";
 import { User } from "@/modules/users/user.model";
 import { validateRateLimitPlan } from "@/modules/subscriptions/plan-rules";
+import { incrementGatewayConfigVersion } from "@/lib/increment-gateway-config-version";
 
 export class ApiService {
   async create(userId: string, data: CreateApiInput) {
@@ -31,6 +32,8 @@ export class ApiService {
         apiKeyHash,
         apiKeyPrefix,
       });
+
+      await incrementGatewayConfigVersion();
 
       return { api, rawKey };
     } catch (error) {
@@ -76,6 +79,8 @@ export class ApiService {
       throw new AppError("API not found.", 404);
     }
 
+    await incrementGatewayConfigVersion();
+
     return { api, rawKey };
   }
 
@@ -107,27 +112,31 @@ export class ApiService {
 
     validateRateLimitPlan(user.plan, data.rateLimit);
 
-    return Api.findOneAndUpdate(
-      {
-        _id: apiId,
-        userId,
-      },
-      {
-        $set: data,
-      },
+    const api = await Api.findOneAndUpdate(
+      { _id: apiId, userId },
+      { $set: data },
       {
         returnDocument: "after",
         runValidators: true,
       },
     );
+
+    if (api) {
+      await incrementGatewayConfigVersion();
+    }
+
+    return api;
   }
 
   async delete(userId: string, apiId: string) {
     await connectDB();
 
-    return Api.findOneAndDelete({
-      _id: apiId,
-      userId,
-    });
+    const api = await Api.findOneAndDelete({ _id: apiId, userId });
+
+    if (api) {
+      await incrementGatewayConfigVersion();
+    }
+
+    return api;
   }
 }

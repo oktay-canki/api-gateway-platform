@@ -5,9 +5,11 @@ import type { RouteRuleDocument } from '../types/route-rule-document.js';
 import { getDb } from '../lib/mongodb.js';
 import { GatewayConfigCache, type IGatewayConfig } from './gateway-config-cache.js';
 import { compileRouteRule } from '../route-matching/compile-route-rule.js';
+import { readGatewayConfigVersion } from './config-version.js';
 
 export async function loadGatewayConfig(cache: GatewayConfigCache): Promise<void> {
   const db = await getDb();
+  const versionBeingLoaded = await readGatewayConfigVersion();
 
   const [apis, routeRules] = await Promise.all([
     db.collection<ApiDocument>('apis').find().toArray(),
@@ -55,10 +57,11 @@ export async function loadGatewayConfig(cache: GatewayConfigCache): Promise<void
     api.routes.push(compileRouteRule(routeConfig));
   }
 
-  // sort each API's rules by specificity once, at build time — not per request
+  // Sort each API's rules by specificity once, at build time—not per request.
   for (const config of apiById.values()) {
     config.routes.sort((a, b) => b.specificityScore - a.specificityScore);
   }
 
   cache.replace(newConfigs);
+  cache.setLoadedVersion(versionBeingLoaded);
 }

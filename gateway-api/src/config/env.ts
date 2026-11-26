@@ -21,6 +21,7 @@ const envVars: EnvVarSpec[] = [
   { key: 'REDIS_URL', required: true },
   { key: 'MONGODB_URI', required: true },
   { key: 'MONGODB_DB_NAME', required: true },
+  { key: 'CONFIG_POLL_INTERVAL_MS', required: false, defaultValue: '30000' },
 ];
 
 function loadEnv(): Record<string, string> {
@@ -56,6 +57,11 @@ function loadEnv(): Record<string, string> {
 }
 
 const raw = loadEnv();
+const configPollIntervalMs = Number(raw.CONFIG_POLL_INTERVAL_MS);
+
+if (!Number.isSafeInteger(configPollIntervalMs) || configPollIntervalMs <= 0) {
+  throw new Error('CONFIG_POLL_INTERVAL_MS must be a positive integer');
+}
 
 export const envConfig = {
   port: Number(raw.PORT),
@@ -63,4 +69,5 @@ export const envConfig = {
   redisUrl: raw.REDIS_URL as string,
   mongoDbUri: raw.MONGODB_URI as string,
   mongoDbDbName: raw.MONGODB_DB_NAME as string,
+  configPollIntervalMs,
 } as const;

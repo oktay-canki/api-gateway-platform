@@ -11,6 +11,7 @@ import AppError from "@/infrastructure/errors/app-error";
 import { Plan } from "@/modules/users/user.types";
 import { RouteRule } from "@/modules/route-rules/route-rule.model";
 import { Api } from "@/modules/apis/api.model";
+import { incrementGatewayConfigVersion } from "@/lib/increment-gateway-config-version";
 
 export class UserService {
   constructor(private readonly jwtService: JwtService) {}
@@ -94,6 +95,10 @@ export class UserService {
 
     await Api.deleteMany({ userId });
 
-    return User.findByIdAndDelete(userId);
+    const deletedUser = await User.findByIdAndDelete(userId);
+
+    await incrementGatewayConfigVersion();
+
+    return deletedUser;
   }
 }

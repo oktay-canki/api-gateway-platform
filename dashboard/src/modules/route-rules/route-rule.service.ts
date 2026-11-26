@@ -10,6 +10,7 @@ import type {
   UpdateRouteRuleInput,
 } from "./route-rule.validation";
 import { User } from "@/modules/users/user.model";
+import { incrementGatewayConfigVersion } from "@/lib/increment-gateway-config-version";
 
 export class RouteRuleService {
   private async findUserApi(userId: string, apiId: string) {
@@ -39,10 +40,14 @@ export class RouteRuleService {
     validateRateLimitPlan(user.plan, data.rateLimit);
 
     try {
-      return await RouteRule.create({
+      const routeRule = await RouteRule.create({
         apiId: new Types.ObjectId(apiId),
         ...data,
       });
+
+      await incrementGatewayConfigVersion();
+
+      return routeRule;
     } catch (error) {
       this.handleDuplicateRoutePattern(error);
     }
@@ -148,6 +153,8 @@ export class RouteRuleService {
       throw new AppError("Route rule not found", 404);
     }
 
+    await incrementGatewayConfigVersion();
+
     return routeRule;
   }
 
@@ -164,6 +171,8 @@ export class RouteRuleService {
     if (!routeRule) {
       throw new AppError("Route rule not found", 404);
     }
+
+    await incrementGatewayConfigVersion();
 
     return routeRule;
   }

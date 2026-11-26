@@ -40,6 +40,7 @@ services:
       MONGODB_DB_NAME: gateway
       REDIS_URL: redis://redis:6379/15
       MOCK_BACKEND_URL: http://mock-backend:4001
+      CONFIG_POLL_INTERVAL_MS: 30000
     depends_on:
       - redis
       - mock-backend

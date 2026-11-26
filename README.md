@@ -11,7 +11,7 @@ The platform consists of two main applications:
 - **Gateway API** — receives incoming requests, authenticates API keys, resolves API and route configuration, applies configured policies, and proxies requests to the registered upstream API.
 - **Dashboard** — manages registered APIs and their route configurations.
 
-MongoDB acts as the source of truth for API configuration. The gateway loads this configuration into an in-memory cache at startup so request processing does not require a database lookup for every incoming request.
+MongoDB acts as the source of truth for API configuration. The gateway loads this configuration into an in-memory cache at startup and refreshes it when the stored configuration version changes. Request processing does not require a database lookup for every incoming request.
 
 Redis is used specifically for maintaining rate-limiting state.
 
@@ -103,22 +103,35 @@ Upstream requests can also have a configured timeout. If the upstream does not r
 
 ## Configuration Model
 
-MongoDB is the source of truth for registered APIs and their configuration.
+MongoDB is the source of truth for registered APIs and their configuration. At startup, the gateway loads API and route-rule documents into an in-memory cache. This avoids querying MongoDB during normal request processing.
 
-The gateway currently loads this configuration into an in-memory cache at startup:
+The `gateway_metadata` collection contains a document with `_id: "config"` and a `configVersion` number. If the document does not exist, the dashboard or gateway initializes it with version `1`.
+
+After a successful configuration change, the dashboard increments `configVersion`. This happens after API creation, update, deletion, or API-key regeneration; route-rule creation, update, or deletion; and account deletion with its API and route-rule cleanup.
+
+The gateway polls MongoDB at a configurable interval and compares the stored version with the version represented by its cache. When the versions differ, it reloads the full configuration and replaces the cache after the new cache has been built. Only one poll or refresh runs at a time.
+
+The default polling interval is 30 seconds. An update may take up to one polling interval, plus reload time, to reach the gateway. The interval can be configured with `CONFIG_POLL_INTERVAL_MS`.
+
+Version increments are best effort. If an increment fails, the dashboard logs the failure but the configuration operation can still succeed. The gateway may not detect that change until a later successful increment or restart.
+
+If polling or reloading fails, the gateway keeps serving from its last successfully loaded cache, logs the failure, and retries during a later poll.
 
 ```text
-                 MongoDB
-                    │
-                    │ configuration
-                    ▼
-             Gateway Cache
-                    │
-                    ▼
-             Gateway Request
+Dashboard configuration change
+            │
+            ▼
+MongoDB API and route-rule documents
+            │
+            ├── Increment gateway_metadata.configVersion
+            │
+            ▼
+Gateway polls the configuration version
+            │
+            ├── Same version ──► Keep current cache
+            │
+            └── New version ───► Build and replace cache
 ```
-
-This avoids querying MongoDB during normal request processing and allows API configuration to be resolved through fast in-memory lookups.
 
 Redis is separate from this configuration path:
 
@@ -173,7 +186,7 @@ docker compose up
 
 Docker Compose provides the required MongoDB, Redis, gateway, dashboard, and mock backend services.
 
-Environment-specific values should be configured using the provided `.env.example` files.
+Environment-specific values should be configured using the provided `.env.example` files. The gateway's `CONFIG_POLL_INTERVAL_MS` setting controls how often it checks for configuration changes and defaults to `30000` milliseconds.
 
 ## Testing
 
@@ -187,6 +200,9 @@ Unit tests cover isolated gateway behaviour including:
 - route resolution
 - rate-limit middleware
 - request forwarding and retry orchestration
+- cache version tracking and polling behaviour
+
+Dashboard unit tests cover API and route-rule services, including configuration-version increments after successful changes.
 
 ### Integration Tests
 
@@ -194,7 +210,8 @@ Integration tests exercise real infrastructure where appropriate.
 
 Examples include:
 
-- loading API configuration from MongoDB
+- loading API configuration and its version from MongoDB
+- reloading the gateway cache after a configuration version change
 - executing the Redis Lua scripts for sliding-window rate limiting
 - executing the Redis Lua scripts for token-bucket rate limiting
 - forwarding requests through the gateway to the mock upstream
@@ -221,9 +238,11 @@ End-user-specific rate limiting would require the gateway to receive and reliabl
 
 ### In-memory configuration cache
 
-The gateway currently builds its configuration cache from MongoDB when it starts.
+The gateway uses an in-memory cache so it does not need to query MongoDB for every request. It polls the configuration version and rebuilds the cache when that version changes.
 
-A production implementation could require more sophisticated configuration distribution and cache invalidation strategies across multiple gateway instances. Those mechanisms are intentionally outside the current scope.
+The cache may be stale for up to one polling interval, plus reload time. Failed polls or reloads leave the last good cache in use. Version increments are best effort, so if an increment fails the gateway may not detect that change until a later successful increment or restart.
+
+This approach is designed for a single gateway instance. Coordinating configuration refresh across multiple gateway instances is outside the current scope.
 
 ### Retry policy
 
@@ -267,7 +286,7 @@ This separation keeps gateway concerns such as authentication, route resolution,
 
 Possible future improvements include:
 
-- configuration cache refresh/invalidation
+- more reliable or transactional configuration-version updates
 - more sophisticated retry policies
 - exponential backoff and jitter
 - circuit breaker behaviour
@@ -276,4 +295,4 @@ Possible future improvements include:
 - more extensive gateway integration tests
 - support for distributed gateway instances and coordinated configuration updates
 
-These are intentionally left outside the current implementation so the project can remain focused on its core gateway functionality.
+These are intentionally left outside the current scope so the project can remain focused on its core gateway functionality.

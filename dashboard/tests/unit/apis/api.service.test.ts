@@ -2,6 +2,7 @@ import mongoose, { Types } from "mongoose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { connectDB } from "@/lib/db";
+import { incrementGatewayConfigVersion } from "@/lib/increment-gateway-config-version";
 import AppError from "@/infrastructure/errors/app-error";
 import { Api } from "@/modules/apis/api.model";
 import { ApiService } from "@/modules/apis/api.service";
@@ -9,6 +10,10 @@ import { User } from "@/modules/users/user.model";
 
 vi.mock("@/lib/db", () => ({
   connectDB: vi.fn(),
+}));
+
+vi.mock("@/lib/increment-gateway-config-version", () => ({
+  incrementGatewayConfigVersion: vi.fn(),
 }));
 
 vi.mock("@/lib/crypto", () => ({
@@ -67,7 +72,7 @@ describe("ApiService", () => {
       },
     };
 
-    it("creates an API for the user", async () => {
+    it("creates an API for the user and increments the config version", async () => {
       const createdApi = {
         _id: new Types.ObjectId(),
         userId: new Types.ObjectId(userId),
@@ -81,15 +86,14 @@ describe("ApiService", () => {
       const result = await service.create(userId, data);
 
       expect(connectDB).toHaveBeenCalledOnce();
-
       expect(User.findById).toHaveBeenCalledWith(userId);
-
       expect(Api.create).toHaveBeenCalledWith({
         userId: new Types.ObjectId(userId),
         ...data,
         apiKeyHash: "mockedHash",
         apiKeyPrefix: expect.any(String),
       });
+      expect(incrementGatewayConfigVersion).toHaveBeenCalledOnce();
 
       expect(result).toEqual({
         api: createdApi,
@@ -109,14 +113,18 @@ describe("ApiService", () => {
       await expect(service.create(userId, data)).rejects.toEqual(
         new AppError("An API with this base URL is already registered.", 409),
       );
+
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
 
-    it("rethrows non-duplicate errors", async () => {
+    it("rethrows non-duplicate errors without incrementing the config version", async () => {
       const error = new Error("Database connection failed");
 
       vi.mocked(Api.create).mockRejectedValue(error);
 
       await expect(service.create(userId, data)).rejects.toBe(error);
+
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
 
     it("rejects token-bucket for free users", async () => {
@@ -136,6 +144,7 @@ describe("ApiService", () => {
       );
 
       expect(Api.create).not.toHaveBeenCalled();
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
 
     it("throws not found when the user does not exist", async () => {
@@ -148,6 +157,59 @@ describe("ApiService", () => {
       );
 
       expect(Api.create).not.toHaveBeenCalled();
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("regenerateApiKey", () => {
+    it("regenerates the API key and increments the config version", async () => {
+      const updatedApi = {
+        _id: new Types.ObjectId(apiId),
+        userId: new Types.ObjectId(userId),
+      };
+
+      vi.mocked(Api.findOneAndUpdate).mockResolvedValue(updatedApi as never);
+
+      const result = await service.regenerateApiKey(userId, apiId);
+
+      expect(Api.findOneAndUpdate).toHaveBeenCalledWith(
+        {
+          _id: apiId,
+          userId,
+        },
+        {
+          $set: {
+            apiKeyHash: "mockedHash",
+            apiKeyPrefix: expect.any(String),
+          },
+        },
+        {
+          returnDocument: "after",
+          runValidators: true,
+        },
+      );
+      expect(incrementGatewayConfigVersion).toHaveBeenCalledOnce();
+      expect(result.api).toBe(updatedApi);
+      expect(result.rawKey).toContain("gw_live_");
+    });
+
+    it("does not increment the config version when the API is not found", async () => {
+      vi.mocked(Api.findOneAndUpdate).mockResolvedValue(null as never);
+
+      await expect(service.regenerateApiKey(userId, apiId)).rejects.toEqual(
+        new AppError("API not found.", 404),
+      );
+
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
+    });
+
+    it("does not increment the config version when the write fails", async () => {
+      const error = new Error("Database write failed");
+      vi.mocked(Api.findOneAndUpdate).mockRejectedValue(error);
+
+      await expect(service.regenerateApiKey(userId, apiId)).rejects.toBe(error);
+
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
   });
 
@@ -167,15 +229,8 @@ describe("ApiService", () => {
       const result = await service.findAllByUserId(userId);
 
       expect(connectDB).toHaveBeenCalledOnce();
-
-      expect(Api.find).toHaveBeenCalledWith({
-        userId,
-      });
-
-      expect(sort).toHaveBeenCalledWith({
-        createdAt: -1,
-      });
-
+      expect(Api.find).toHaveBeenCalledWith({ userId });
+      expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
       expect(result).toBe(apis);
     });
   });
@@ -192,18 +247,16 @@ describe("ApiService", () => {
       const result = await service.findById(userId, apiId);
 
       expect(connectDB).toHaveBeenCalledOnce();
-
       expect(Api.findOne).toHaveBeenCalledWith({
         _id: apiId,
         userId,
       });
-
       expect(result).toBe(api);
     });
   });
 
   describe("update", () => {
-    it("updates an API belonging to the user", async () => {
+    it("updates an API and increments the config version", async () => {
       const data = {
         name: "Updated API",
         timeoutMs: 10_000,
@@ -220,7 +273,6 @@ describe("ApiService", () => {
       const result = await service.update(userId, apiId, data);
 
       expect(connectDB).toHaveBeenCalledOnce();
-
       expect(Api.findOneAndUpdate).toHaveBeenCalledWith(
         {
           _id: apiId,
@@ -234,8 +286,30 @@ describe("ApiService", () => {
           runValidators: true,
         },
       );
-
+      expect(incrementGatewayConfigVersion).toHaveBeenCalledOnce();
       expect(result).toBe(updatedApi);
+    });
+
+    it("does not increment the config version when the API is not found", async () => {
+      vi.mocked(Api.findOneAndUpdate).mockResolvedValue(null as never);
+
+      const result = await service.update(userId, apiId, {
+        name: "Updated API",
+      });
+
+      expect(result).toBeNull();
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
+    });
+
+    it("does not increment the config version when the update write fails", async () => {
+      const error = new Error("Database write failed");
+      vi.mocked(Api.findOneAndUpdate).mockRejectedValue(error);
+
+      await expect(
+        service.update(userId, apiId, { name: "Updated API" }),
+      ).rejects.toBe(error);
+
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
 
     it("rejects token-bucket updates for free users", async () => {
@@ -254,6 +328,7 @@ describe("ApiService", () => {
       );
 
       expect(Api.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
 
     it("allows token-bucket updates for Pro users", async () => {
@@ -296,13 +371,13 @@ describe("ApiService", () => {
           runValidators: true,
         },
       );
-
+      expect(incrementGatewayConfigVersion).toHaveBeenCalledOnce();
       expect(result).toBe(updatedApi);
     });
   });
 
   describe("delete", () => {
-    it("deletes an API belonging to the user", async () => {
+    it("deletes an API and increments the config version", async () => {
       const deletedApi = {
         _id: new Types.ObjectId(apiId),
         userId: new Types.ObjectId(userId),
@@ -313,13 +388,30 @@ describe("ApiService", () => {
       const result = await service.delete(userId, apiId);
 
       expect(connectDB).toHaveBeenCalledOnce();
-
       expect(Api.findOneAndDelete).toHaveBeenCalledWith({
         _id: apiId,
         userId,
       });
-
+      expect(incrementGatewayConfigVersion).toHaveBeenCalledOnce();
       expect(result).toBe(deletedApi);
+    });
+
+    it("does not increment the config version when the API is not found", async () => {
+      vi.mocked(Api.findOneAndDelete).mockResolvedValue(null as never);
+
+      const result = await service.delete(userId, apiId);
+
+      expect(result).toBeNull();
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
+    });
+
+    it("does not increment the config version when the delete write fails", async () => {
+      const error = new Error("Database write failed");
+      vi.mocked(Api.findOneAndDelete).mockRejectedValue(error);
+
+      await expect(service.delete(userId, apiId)).rejects.toBe(error);
+
+      expect(incrementGatewayConfigVersion).not.toHaveBeenCalled();
     });
   });
 });
