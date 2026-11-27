@@ -1,5 +1,5 @@
+import { redisClient } from '#app/infrastructure/redis.js';
 import { Router, Request, Response } from 'express';
-import { redisClient } from '../lib/redis.js';
 
 const router = Router();
 

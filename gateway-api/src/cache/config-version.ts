@@ -1,6 +1,6 @@
 import { MongoServerError } from 'mongodb';
-import { getDb } from '../lib/mongodb.js';
-import type { GatewayMetadata } from '../types/gateway-metadata.js';
+import type { GatewayMetadata } from '#app/cache/types/gateway-metadata.js';
+import { getDb } from '#app/infrastructure/mongodb.js';
 
 export async function readGatewayConfigVersion(): Promise<number> {
   const db = await getDb();

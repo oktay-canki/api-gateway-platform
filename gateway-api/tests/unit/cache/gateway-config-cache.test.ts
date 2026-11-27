@@ -1,5 +1,5 @@
+import { GatewayConfigCache } from '#app/cache/gateway-config-cache.js';
 import { describe, expect, it } from 'vitest';
-import { GatewayConfigCache } from '../../../src/cache/gateway-config-cache.js';
 
 describe('GatewayConfigCache version tracking', () => {
   it('starts with loaded version 0', () => {

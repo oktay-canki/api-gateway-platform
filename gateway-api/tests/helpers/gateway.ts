@@ -1,12 +1,10 @@
+import { createApp } from '#app/app.js';
+import { GatewayConfigCache } from '#app/cache/gateway-config-cache.js';
+import { ApiConfig } from '#app/cache/types/api-config.js';
+import { CompiledRouteRule } from '#app/routing/types/compiled-route-rule.js';
 import { createHash } from 'node:crypto';
 
 import { match } from 'path-to-regexp';
-
-import { createApp } from '../../src/app.js';
-import { GatewayConfigCache } from '../../src/cache/gateway-config-cache.js';
-
-import type { ApiConfig } from '../../src/types/api-config.js';
-import type { CompiledRouteRule } from '../../src/types/compiled-route-rule.js';
 
 export const TEST_API_KEY = 'test-api-key';
 

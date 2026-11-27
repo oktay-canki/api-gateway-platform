@@ -1,7 +1,6 @@
+import { redisClient } from '#app/infrastructure/redis.js';
+import { SlidingWindowRateLimiter } from '#app/rate-limiting/sliding-window-rate-limiter.js';
 import { describe, expect, it } from 'vitest';
-
-import { redisClient } from '../../../src/lib/redis.js';
-import { SlidingWindowRateLimiter } from '../../../src/rate-limit/sliding-window-rate-limiter.js';
 
 describe('SlidingWindowRateLimiter', () => {
   const limiter = new SlidingWindowRateLimiter(redisClient);

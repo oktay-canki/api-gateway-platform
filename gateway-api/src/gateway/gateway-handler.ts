@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import type { GatewayConfigCache } from '../cache/gateway-config-cache.js';
-import { createAuthenticateApiKey } from '../middleware/authenticate-api-key.js';
-import { resolveRoute } from '../middleware/resolve-route.js';
-import { createRateLimitMiddleware } from '../middleware/rate-limit.js';
-import { redisClient } from '../lib/redis.js';
-import { SlidingWindowRateLimiter } from '../rate-limit/sliding-window-rate-limiter.js';
-import { TokenBucketRateLimiter } from '../rate-limit/token-bucket-rate-limiter.js';
-import { forwardRequest } from '../middleware/forward-request.js';
+import { redisClient } from '../infrastructure/redis.js';
+import { SlidingWindowRateLimiter } from '../rate-limiting/sliding-window-rate-limiter.js';
+import { TokenBucketRateLimiter } from '../rate-limiting/token-bucket-rate-limiter.js';
+import { createAuthenticateApiKey } from '#app/gateway/middleware/authenticate-api-key.js';
+import { resolveRoute } from '#app/gateway/middleware/resolve-route.js';
+import { createRateLimitMiddleware } from '#app/gateway/middleware/rate-limit.js';
+import { forwardRequest } from '#app/gateway/middleware/forward-request.js';
 
 export function gatewayHandler(configCache: GatewayConfigCache) {
   const router = Router();

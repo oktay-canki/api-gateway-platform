@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveRoute } from '../../../src/middleware/resolve-route.js';
-
 import { createApiConfig } from '../../helpers/api.js';
 import { createNext, createRequest, createResponse } from '../../helpers/express.js';
 import { createRouteRule } from '../../helpers/route-rule.js';
+import { resolveRoute } from '#app/gateway/middleware/resolve-route.js';
 
 describe('resolveRoute', () => {
   it('returns 405 when the matched route does not allow the method', () => {

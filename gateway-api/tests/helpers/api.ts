@@ -1,5 +1,5 @@
-import { IGatewayConfig } from '../../src/cache/gateway-config-cache';
-import { CompiledRouteRule } from '../../src/types/compiled-route-rule';
+import { IGatewayConfig } from '#app/cache/gateway-config-cache.js';
+import { CompiledRouteRule } from '#app/routing/types/compiled-route-rule.js';
 
 export function createApiConfig(routes: CompiledRouteRule[]): IGatewayConfig {
   return {

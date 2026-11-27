@@ -1,11 +1,11 @@
-import type { ApiConfig } from '../types/api-config.js';
-import type { RouteRuleConfig } from '../types/route-rule-config.js';
-import type { ApiDocument } from '../types/api-document.js';
-import type { RouteRuleDocument } from '../types/route-rule-document.js';
-import { getDb } from '../lib/mongodb.js';
 import { GatewayConfigCache, type IGatewayConfig } from './gateway-config-cache.js';
-import { compileRouteRule } from '../route-matching/compile-route-rule.js';
 import { readGatewayConfigVersion } from './config-version.js';
+import { ApiDocument } from '#app/cache/types/api-document.js';
+import { RouteRuleDocument } from '#app/cache/types/route-rule-document.js';
+import { ApiConfig } from '#app/cache/types/api-config.js';
+import { RouteRuleConfig } from '#app/routing/types/route-rule-config.js';
+import { compileRouteRule } from '#app/routing/compile-route-rule.js';
+import { getDb } from '#app/infrastructure/mongodb.js';
 
 export async function loadGatewayConfig(cache: GatewayConfigCache): Promise<void> {
   const db = await getDb();

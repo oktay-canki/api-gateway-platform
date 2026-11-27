@@ -1,6 +1,7 @@
+import { IGatewayConfig } from '#app/cache/gateway-config-cache.js';
+import { ResolvedRouteConfig } from '#app/routing/types/resolved-route-config.js';
 import type { NextFunction, Request, Response } from 'express';
-import type { IGatewayConfig } from '../../src/cache/gateway-config-cache.js';
-import type { ResolvedRouteConfig } from '../../src/types/resolved-route-config.js';
+
 import { vi } from 'vitest';
 
 export type TestRequest = Request & {

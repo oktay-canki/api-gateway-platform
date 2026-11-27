@@ -1,7 +1,7 @@
+import { redisClient } from '#app/infrastructure/redis.js';
+import { TokenBucketRateLimiter } from '#app/rate-limiting/token-bucket-rate-limiter.js';
+import { TokenBucketRateLimit } from '#app/rate-limiting/types/rate-limit.js';
 import { describe, expect, it } from 'vitest';
-import { redisClient } from '../../../src/lib/redis.js';
-import { TokenBucketRateLimiter } from '../../../src/rate-limit/token-bucket-rate-limiter.js';
-import type { TokenBucketRateLimit } from '../../../src/types/rate-limit/rate-limit.js';
 
 describe('TokenBucketRateLimiter', () => {
   const limiter = new TokenBucketRateLimiter(redisClient);

@@ -1,4 +1,4 @@
-import { GatewayError } from './gateway-error.js';
+import { GatewayError } from '#app/errors/gateway-error.js';
 
 export class ProxyRequestError extends GatewayError {
   readonly statusCode = 502;

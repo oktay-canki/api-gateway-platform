@@ -1,3 +1,5 @@
+import { GatewayConfigCache } from '#app/cache/gateway-config-cache.js';
+import { startConfigPolling } from '#app/cache/start-config-polling.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { readVersionMock, loadConfigMock } = vi.hoisted(() => ({
@@ -5,16 +7,13 @@ const { readVersionMock, loadConfigMock } = vi.hoisted(() => ({
   loadConfigMock: vi.fn(),
 }));
 
-vi.mock('../../../src/cache/config-version.js', () => ({
+vi.mock('#app/cache/config-version.js', () => ({
   readGatewayConfigVersion: readVersionMock,
 }));
 
-vi.mock('../../../src/cache/load-configs.js', () => ({
+vi.mock('#app/cache/load-configs.js', () => ({
   loadGatewayConfig: loadConfigMock,
 }));
-
-import { GatewayConfigCache } from '../../../src/cache/gateway-config-cache.js';
-import { startConfigPolling } from '../../../src/cache/start-config-polling.js';
 
 describe('startConfigPolling', () => {
   let cache: GatewayConfigCache;

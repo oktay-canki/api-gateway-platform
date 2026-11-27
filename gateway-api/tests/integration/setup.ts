@@ -1,7 +1,7 @@
+import { GatewayMetadata } from '#app/cache/types/gateway-metadata.js';
+import { closeDb, getDb } from '#app/infrastructure/mongodb.js';
+import { redisClient } from '#app/infrastructure/redis.js';
 import { afterAll, beforeEach } from 'vitest';
-import { closeDb, getDb } from '../../src/lib/mongodb.js';
-import { redisClient } from '../../src/lib/redis.js';
-import type { GatewayMetadata } from '../../src/types/gateway-metadata.js';
 
 beforeEach(async () => {
   const db = await getDb();

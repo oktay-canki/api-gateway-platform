@@ -23,4 +23,10 @@ export default defineConfig({
       },
     ],
   },
+
+  ssr: {
+    resolve: {
+      conditions: ['development', 'import', 'default'],
+    },
+  },
 });

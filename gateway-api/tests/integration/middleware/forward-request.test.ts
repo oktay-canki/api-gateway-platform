@@ -1,6 +1,5 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-
 import { createTestApp, MOCK_BACKEND_URL, TEST_API_KEY } from '../../helpers/gateway.js';
 
 describe('forwardRequest integration', () => {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ObjectId } from 'mongodb';
-import { GatewayConfigCache } from '../../../src/cache/gateway-config-cache.js';
-import { getDb } from '../../../src/lib/mongodb.js';
-import { loadGatewayConfig } from '../../../src/cache/load-configs.js';
-import type { GatewayMetadata } from '../../../src/types/gateway-metadata.js';
+
+import { getDb } from '#app/infrastructure/mongodb.js';
+import type { GatewayMetadata } from '#app/cache/types/gateway-metadata.js';
+import { loadGatewayConfig } from '#app/cache/load-configs.js';
+import { GatewayConfigCache } from '#app/cache/gateway-config-cache.js';
 
 describe('loadGatewayConfig', () => {
   it('loads APIs and route rules, sorts routes, and tracks the loaded version', async () => {
@@ -49,12 +50,17 @@ describe('loadGatewayConfig', () => {
     await loadGatewayConfig(cache);
 
     let config = cache.get('test-api-key-hash');
-
     expect(config).toBeDefined();
+    if (!config) {
+      throw new Error('Gateway config was not loaded');
+    }
     expect(config?.api.apiId).toBe(apiId.toString());
-    expect(config?.routes).toHaveLength(2);
-    expect(config?.routes[0].routePattern).toBe('/users/profile');
-    expect(config?.routes[1].routePattern).toBe('/users/:id');
+    expect(config.routes).toHaveLength(2);
+
+    const [firstRoute, secondRoute] = config.routes;
+
+    expect(firstRoute?.routePattern).toBe('/users/profile');
+    expect(secondRoute?.routePattern).toBe('/users/:id');
     expect(cache.getLoadedVersion()).toBe(1);
 
     await db.collection('apis').updateOne({ _id: apiId }, { $set: { timeoutMs: 7000 } });

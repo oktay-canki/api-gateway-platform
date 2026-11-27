@@ -1,6 +1,5 @@
+import { buildUpstreamUrl } from '#app/gateway/proxy/build-upstream-url.js';
 import { describe, expect, it } from 'vitest';
-
-import { buildUpstreamUrl } from '../../../src/proxy/build-upstream-url.js';
 
 function createRequest(path: string, originalUrl: string) {
   return {

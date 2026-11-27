@@ -1,5 +1,5 @@
 import { cp } from 'node:fs/promises';
 
-await cp('src/rate-limit/scripts', 'dist/rate-limit/scripts', {
+await cp('src/rate-limiting/scripts', 'dist/rate-limiting/scripts', {
   recursive: true,
 });

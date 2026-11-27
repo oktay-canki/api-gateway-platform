@@ -1,4 +1,4 @@
-import { CompiledRouteRule } from '../../src/types/compiled-route-rule';
+import { CompiledRouteRule } from '#app/routing/types/compiled-route-rule.js';
 
 export function createRouteRule(overrides: Partial<CompiledRouteRule> = {}): CompiledRouteRule {
   return {

@@ -1,5 +1,5 @@
-import type { ApiConfig } from '../types/api-config.js';
-import { CompiledRouteRule } from '../types/compiled-route-rule.js';
+import { ApiConfig } from '#app/cache/types/api-config.js';
+import { CompiledRouteRule } from '#app/routing/types/compiled-route-rule.js';
 
 export interface IGatewayConfig {
   api: ApiConfig;

@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { proxyRequest } from '../../../src/proxy/proxy-request.js';
-import { forwardRequest } from '../../../src/middleware/forward-request.js';
-
 import { createNext, createRequest, createResponse } from '../../helpers/express.js';
+import { proxyRequest } from '#app/gateway/proxy/proxy-request.js';
+import { forwardRequest } from '#app/gateway/middleware/forward-request.js';
 
-vi.mock('../../../src/proxy/proxy-request.js', () => ({
+vi.mock('#app/gateway/proxy/proxy-request.js', () => ({
   proxyRequest: vi.fn(),
 }));
 

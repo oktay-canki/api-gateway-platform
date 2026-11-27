@@ -1,6 +1,6 @@
-import { readGatewayConfigVersion } from './config-version.js';
-import type { GatewayConfigCache } from './gateway-config-cache.js';
-import { loadGatewayConfig } from './load-configs.js';
+import { readGatewayConfigVersion } from '#app/cache/config-version.js';
+import { GatewayConfigCache } from '#app/cache/gateway-config-cache.js';
+import { loadGatewayConfig } from '#app/cache/load-configs.js';
 
 export function startConfigPolling(
   cache: GatewayConfigCache,

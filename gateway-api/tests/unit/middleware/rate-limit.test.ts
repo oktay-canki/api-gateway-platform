@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRateLimitMiddleware } from '../../../src/middleware/rate-limit.js';
-import type { RateLimiter } from '../../../src/types/rate-limit/rate-limiter.js';
 import { createApiConfig } from '../../helpers/api.js';
 import { createNext, createRequest, createResponse } from '../../helpers/express.js';
+import { RateLimiter } from '#app/rate-limiting/types/rate-limiter.js';
+import { createRateLimitMiddleware } from '#app/gateway/middleware/rate-limit.js';
 
 describe('rateLimit', () => {
   it('calls next when no rate limit is configured', async () => {
