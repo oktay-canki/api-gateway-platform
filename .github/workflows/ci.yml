@@ -23,8 +23,37 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run test -- --run
+
+      - name: Start integration test services
+        working-directory: .
+        run: docker compose up -d --build mongo redis mock-backend
+
+      - name: Wait for MongoDB and Redis
+        working-directory: .
+        shell: bash
+        run: |
+          for attempt in {1..30}; do
+            if docker compose exec -T mongo mongosh --quiet --eval 'db.adminCommand("ping").ok' | grep -q 1 \
+              && docker compose exec -T redis redis-cli ping | grep -q PONG; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker compose logs mongo redis mock-backend
+          exit 1
+
+      - name: Run gateway tests
+        env:
+          NODE_ENV: test
+        run: npm run test -- --run
+
       - run: npm run build
+
+      - name: Stop integration test services
+        if: always()
+        working-directory: .
+        run: docker compose down
 
   dashboard:
     runs-on: ubuntu-latest

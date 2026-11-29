@@ -52,7 +52,8 @@ services:
     ports:
       - "4002:3000"
     env_file:
-      - ./dashboard/.env
+      - path: ./dashboard/.env
+        required: false
     environment:
       MONGODB_URI: mongodb://mongo:27017/gateway
     depends_on:
