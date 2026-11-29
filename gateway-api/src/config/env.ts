@@ -44,7 +44,6 @@ function loadEnv(): Record<string, string> {
   }
 
   if (missing.length > 0) {
-    // eslint-disable-next-line no-console
     console.error(
       `\n[config] Missing required environment variable(s):\n` +
         missing.map((k) => `  - ${k}`).join('\n') +
